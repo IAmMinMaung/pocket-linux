@@ -237,6 +237,8 @@ Dead ends worth remembering (all verified today):
 Stage 1 as flashed now (debug variant, `kernel/stage1/init`): devtmpfs, memory-reg rewrite with fdtput instead
 of holding, outcome encoded as hold times, panic=30, 20/45 s pause before kexec -e, ramoops params (inert).
 A lean rebuild without the debug pauses can come later; it would need the footer step again.
+Since 2026-11-25 the source waits 0 s before `kexec -e` when the memory map matches (45 s only when it had to be
+rewritten). An installed phone keeps its old wait until stage 1 is rebuilt, footered and flashed to `boot_b` again.
 
 Next: Wi-Fi/BT/GPU firmware, macOS NCM, optionally lower slot a's priority or mark it unbootable so ABL can
 never fall back to Android (user wants the phone "locked" on Ubuntu). Way back to Android still exists:

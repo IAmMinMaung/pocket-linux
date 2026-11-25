@@ -123,7 +123,9 @@ fi
 live=$($B hexdump -v -e '1/4 "%08x "' "$MEM_REG")
 packed=$($B hexdump -v -e '1/4 "%08x "' /omamobile/memory.reg)
 scr "memory node: ${MEM_REG#/proc/device-tree/}  ($(($($B stat -c %s "$MEM_REG") / 16)) ranges live, $(($($B stat -c %s /omamobile/memory.reg) / 16)) packed)"
-PAUSE=20
+# No wait when the memory map matches (it was 20 s while the chain was being debugged); a rewritten map still
+# holds the text on screen long enough to read.
+PAUSE=0
 if [ "$live" = "$packed" ]; then
   scr "memory reg matches the pack-time copy"
 else
@@ -146,7 +148,7 @@ scr "kexec -c -l Image dtb initrd ..."
 if out=$($KEXEC -c -l /omamobile/Image --dtb=/omamobile/stage2.dtb \
     --initrd=/omamobile/initrd --command-line="$CMDLINE" 2>&1); then
   scr "kexec -l ok; stage 2 cmdline: $CMDLINE"
-  scr "kexec -e in $PAUSE s (20 = memory matched, 45 = rewritten)"
+  scr "kexec -e in $PAUSE s (0 = memory matched, 45 = rewritten)"
   $B sleep $PAUSE
   out=$($KEXEC -e 2>&1)
   hold "kexec -e returned: $out" 210

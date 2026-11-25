@@ -42,7 +42,9 @@ the root filesystem is Ubuntu Server, bare Ubuntu or Arch Linux ARM, each with a
 `kernel/stage1/fetch-sources.sh` + `kernel/stage1/build.sh` (stage-1 chainloader in Docker),
 `kernel/stage1/add-avb-footer.sh` (a flashed boot image needs an AVB footer), `scripts/omarchy-first-light.sh`
 (RAM-only test), `scripts/omarchy-install-slot-b.sh userdata|boot_b|activate` (the install), `revert-stock` + `lock`
-(back to locked stock). Details and everything learned: `docs/linux-compatibility.md`.
+(back to locked stock), `scripts/phone-hardware-setup.sh USER@HOST` (on the running Ubuntu: battery level, Bluetooth,
+USB devices behind a powered hub, speakers and microphones, the graphics chip, browser video; runbook Phase 3g).
+Details and everything learned: `docs/linux-compatibility.md`.
 
 ## Safety
 

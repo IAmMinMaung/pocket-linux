@@ -361,6 +361,59 @@ and restart the service (`ssh` on Ubuntu, `sshd` on Arch).
 
 ---
 
+## Phase 3g — hardware extras on the running phone (battery, Bluetooth, USB, sound, graphics)
+
+The image boots with Wi-Fi, touch and the screen. The rest is added on the running phone by one script on the
+Mac, over SSH (Wi-Fi or USB). It was worked out and tested on the Ubuntu image with GNOME on 2026-11-25; the
+Arch image is not covered. Nothing here writes outside the Linux root filesystem, and every step can be repeated.
+
+```bash
+kernel/stage1/fetch-sources.sh                                    # only if kernel/src/omarchy-mobile is missing
+scripts/phone-hardware-setup.sh YOUR_USER@DEVICE-NAME.local       # all steps; or name the steps you want
+ssh YOUR_USER@DEVICE-NAME.local sudo systemctl reboot
+```
+
+| Step | What you get | How |
+|---|---|---|
+| `battery` | the real battery level in GNOME and `upower` | The level comes from the audio DSP. Its firmware is copied from the phone's own `modem_a` partition (mounted read-only) to `/lib/firmware/qcom/sm8750/OnePlus/`, and a service drops the built-in fuel gauge that never answers. |
+| `bluetooth` | a working Bluetooth controller | The controller has no address of its own; a service gives it one made from `/etc/machine-id`. |
+| `usb` | keyboards, hubs and docks | Blocks the `pmic_glink_altmode` module (it crashes the kernel when a hub is plugged in) and adds a service that switches the port to host mode when a powered dock is attached. |
+| `audio` | speakers and built-in microphones | Builds the sound topology on the phone, installs Omarchy Mobile's sound profile, and makes the amplifier register tables from the phone's stock `aw882xx_acf.bin` (taken out of the OTA zip's `odm` image with `payload-dumper-go`). Needs `battery` first. |
+| `gpu` | the desktop drawn by the graphics chip | Links the GPU firmware where the kernel looks for it, installs Mesa 26 and switches the forced software rendering off. |
+| `video` | video in the browser | Adds the H.264/AAC decoders and the GPU video output. |
+| `landscape` | landscape login screen and desktop (optional, not part of `all`) | Rotates the screen and adds a GNOME extension that makes the on-screen keyboard tall enough. |
+
+Read before running:
+
+- **`gpu` adds a third-party package source**, `ppa:kisak/kisak-mesa` on Launchpad: Ubuntu 24.04's own Mesa does
+  not know this graphics chip. Only eight graphics packages are taken from it. Without this step GNOME draws
+  everything on the CPU, which works but heats the phone to about 100 C with a browser open. Undo: restore the
+  two files in `/root/software-gl-backup/`, `sudo ppa-purge ppa:kisak/kisak-mesa`, remove the link
+  `/lib/firmware/qcom/sm8750/OnePlus/gen80000_zap.mbn`.
+- **The phone's USB port supplies no power under Linux.** A keyboard or stick plugged straight into the phone
+  stays dead; put it behind a hub or dock with its own power supply.
+- **Without the amplifier tables the speakers are silent** even though playback reports no error. The `audio`
+  step needs the stock OTA zip for them (`OTA_ZIP=...`, default: the one zip in `firmware/images/`). The tables
+  are this phone's firmware; they are written to the phone only.
+- **Speaker volume is capped** about 30 dB below full scale by the amplifier driver, because Linux has no
+  speaker protection for this phone. Do not raise the cap.
+- **Never unload the sound modules** (`rmmod`, or unbinding `q6apm-dai`) once the sound card is up: the kernel
+  oopses.
+- Not working yet: a USB-C headset (plug detection needs the blocked module), GPS, hardware video decoding,
+  suspend.
+
+Check after the restart (on the phone):
+
+```bash
+upower -d | grep -E 'percentage|state'                                   # battery
+bluetoothctl list                                                        # one controller
+grep OnePlusdodge /proc/asound/cards && sudo dmesg | grep 'aw882308.*applied'   # sound card, amplifier tables loaded
+sudo speaker-test -D plughw:OnePlusdodge,0 -c 2 -t sine -l 1             # a tone from both speakers
+sudo cat /proc/$(pgrep -o gnome-shell)/fdinfo/* 2>/dev/null | grep -m1 drm-driver   # msm = graphics chip in use
+```
+
+---
+
 ## Going back
 
 - **Android again, keeping Linux installed**: `scripts/omarchy-install-slot-b.sh back-to-android` (Android needs a factory reset because userdata is now ext4).
